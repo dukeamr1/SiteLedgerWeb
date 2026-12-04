@@ -116,14 +116,43 @@ function unitPane(ctx, q) {
     </div>`;
 }
 
-function categoryPane(ctx, q) {
-  const { t } = ctx;
+/**
+ * Categories (with the subcategories to show under each) matching the search.
+ * A query matches a category by name — showing all its subcategories — or
+ * matches individual subcategories, showing just those under their parent.
+ */
+export function categoryMatches(q) {
   const cats = q.unitId ? S.categoriesOf(q.unitId) : [];
   const query = (q.catSearch || '').trim().toLowerCase();
-  const filtered = query ? cats.filter((c) => c.name.toLowerCase().includes(query)) : cats;
-  const exact = cats.some((c) => c.name.toLowerCase() === query);
-  const showCreate = query.length > 0 && !exact;
+  const out = [];
+  for (const cat of cats) {
+    const subs = S.subcategoriesOf(cat.id);
+    if (!query || cat.name.toLowerCase().includes(query)) out.push({ cat, subs, catMatch: true });
+    else {
+      const hits = subs.filter((s) => s.name.toLowerCase().includes(query));
+      if (hits.length) out.push({ cat, subs: hits, catMatch: false });
+    }
+  }
+  return out;
+}
+
+function categoryPane(ctx, q) {
+  const { t, lang } = ctx;
+  const cats = q.unitId ? S.categoriesOf(q.unitId) : [];
+  const name = (q.catSearch || '').trim();
+  const query = name.toLowerCase();
+  const matches = categoryMatches(q);
+  const exactCat = cats.some((c) => c.name.toLowerCase() === query);
+  const showCreate = query.length > 0 && !exactCat;
   const createColor = S.colorForName(q.catSearch, null) || S.nextColor();
+
+  // Categories this name could be added under as a new subcategory
+  // (the currently selected category first).
+  const subTargets = query
+    ? cats
+        .filter((c) => !S.subcategoriesOf(c.id).some((s) => s.name.toLowerCase() === query))
+        .sort((a, b) => (b.id === q.categoryId) - (a.id === q.categoryId))
+    : [];
 
   return `
     <div class="sheet-head" style="gap:12px;justify-content:flex-start">
@@ -135,21 +164,13 @@ function categoryPane(ctx, q) {
       <div class="field" style="height:48px">
         ${icon.search(18)}
         <input data-field="qa-cat-search" value="${esc(q.catSearch || '')}" placeholder="${esc(t('searchOrCreate'))}"
-               autocomplete="off" data-enter="create-cat" style="font-size:15px">
+               autocomplete="off" data-enter="qa-search-enter" style="font-size:15px">
       </div>
     </div>
 
     <div class="sheet-body">
       <div class="stack gap7" style="gap:7px">
-        ${showCreate ? `
-          <button class="pick-row create" data-act="create-cat">
-            ${dot(createColor, 'dot-14')}
-            <span class="grow pick-name ellipsis" style="color:var(--money)">${esc(createLabel(q.catSearch, ctx))}</span>
-            ${icon.plus(19)}
-          </button>` : ''}
-
-        ${filtered.map((c) => {
-          const subs = S.subcategoriesOf(c.id);
+        ${matches.map(({ cat: c, subs }) => {
           const catSelected = c.id === q.categoryId && !q.subcategoryId;
           return `
             <button class="pick-row${catSelected ? ' selected' : ''}" data-act="pick-cat" data-id="${esc(c.id)}">
@@ -166,11 +187,30 @@ function categoryPane(ctx, q) {
               </button>`).join('')}`;
         }).join('')}
 
+        ${showCreate ? `
+          <button class="pick-row create" data-act="create-cat">
+            ${dot(createColor, 'dot-14')}
+            <span class="grow pick-name ellipsis" style="color:var(--money)">${esc(createLabel(name, ctx))}</span>
+            ${icon.plus(19)}
+          </button>` : ''}
+
+        ${subTargets.length ? `
+          <div class="sub-create">
+            <div class="sub-create-label">${esc(lang === 'ar' ? `إضافة «${name}» كبند فرعي تحت:` : `Add "${name}" as a subcategory of:`)}</div>
+            <div class="chips">
+              ${subTargets.map((c) => `
+                <button class="chip" data-act="create-sub" data-id="${esc(c.id)}">
+                  ${dot(c.colorHex)}${esc(c.name)}${icon.plus(12)}
+                </button>`).join('')}
+            </div>
+          </div>` : ''}
+
+        ${!query ? `
         <button class="pick-row${!q.categoryId ? ' selected' : ''}" data-act="pick-cat" data-id="">
           <span class="dot dot-14" style="border:1.5px dashed var(--fg3);background:transparent"></span>
           <span class="grow pick-name" style="font-weight:500;color:var(--fg2)">${esc(t('uncategorized'))}</span>
           ${!q.categoryId ? `<span class="tick">${icon.check(18)}</span>` : ''}
-        </button>
+        </button>` : ''}
       </div>
     </div>`;
 }

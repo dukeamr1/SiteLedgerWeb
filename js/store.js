@@ -232,6 +232,15 @@ export async function createCategory(unitId, name, colorHex) {
   return cat;
 }
 
+/** Inline subcategory creation during quick-add. */
+export async function createSubcategory(categoryId, name) {
+  const order = subcategoriesOf(categoryId).reduce((m, s) => Math.max(m, s.sortOrder), -1) + 1;
+  const sub = { id: uid(), categoryId, name: name.trim(), sortOrder: order, createdAt: Date.now() };
+  S.subcategories.push(sub);
+  await db.put('subcategories', sub);
+  return sub;
+}
+
 /** Deleting a category reassigns its expenses to Uncategorized and drops its subs. */
 export async function deleteCategory(categoryId) {
   const subs = subcategoriesOf(categoryId).map((s) => s.id);

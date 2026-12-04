@@ -11,7 +11,7 @@ import { homeView } from './views/home.js';
 import { unitView } from './views/unit.js';
 import { categoryHistoryView } from './views/categoryHistory.js';
 import { unitEditView } from './views/unitEdit.js';
-import { quickAddSheet } from './views/quickAdd.js';
+import { quickAddSheet, categoryMatches } from './views/quickAdd.js';
 import { workersView, workerDetailView } from './views/workers.js';
 import { reportsView } from './views/reports.js';
 import { moreSheet, confirmSheet } from './views/sheets.js';
@@ -272,9 +272,31 @@ function addCategory(name) {
   render();
 }
 
+function commitPendingNames(d) {
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  for (const c of d.cats) {
+    const name = (c.newSub || '').trim();
+    if (name && !c.subs.some((s) => same(s.name, name))) {
+      c.subs.push({ key: uid(), existingId: null, name, expenseCount: 0 });
+    }
+    c.newSub = '';
+  }
+  const cat = (d.newCat || '').trim();
+  if (cat && !d.cats.some((c) => same(c.name, cat))) {
+    d.cats.push({
+      key: uid(), existingId: null, name: cat,
+      colorHex: S.colorForName(cat, d.id) || S.nextColor(d.cats.length),
+      expenseCount: 0, subs: [], newSub: '', subsOpen: false,
+    });
+  }
+  d.newCat = '';
+}
+
 async function saveUnitDraft() {
   const d = state.edit;
   const { t } = ctx();
+  // Names typed but not yet added with + would otherwise be silently lost.
+  commitPendingNames(d);
   const budget = parseInt(String(d.budgetText).replace(/[^0-9]/g, ''), 10);
   const wasNew = !d.id;
   const unit = await S.saveUnit({
@@ -473,6 +495,38 @@ const actions = {
     q.catSearch = '';
     q.pane = 'main';
     render();
+  },
+  'create-sub': async (el) => {
+    const q = state.qa;
+    const name = (q.catSearch || '').trim();
+    const cat = S.categoryById(el.dataset.id);
+    if (!name || !cat) return;
+    const sub = await S.createSubcategory(cat.id, name);
+    q.categoryId = cat.id;
+    q.subcategoryId = sub.id;
+    q.catSearch = '';
+    q.pane = 'main';
+    render();
+  },
+  // Enter in the search box: pick the single match if there is exactly one;
+  // create a category only when nothing matches at all.
+  'qa-search-enter': () => {
+    const q = state.qa;
+    if (!(q.catSearch || '').trim()) return;
+    const leaves = [];
+    for (const m of categoryMatches(q)) {
+      if (m.catMatch) leaves.push({ cat: m.cat.id, sub: null });
+      else m.subs.forEach((s) => leaves.push({ cat: m.cat.id, sub: s.id }));
+    }
+    if (leaves.length === 1) {
+      q.categoryId = leaves[0].cat;
+      q.subcategoryId = leaves[0].sub;
+      q.catSearch = '';
+      q.pane = 'main';
+      render();
+    } else if (!leaves.length) {
+      actions['create-cat']();
+    }
   },
   'save-expense': () => saveExpense(false),
   'save-another': () => saveExpense(true),
@@ -736,7 +790,7 @@ document.addEventListener('keydown', (ev) => {
   ev.preventDefault();
   if (act === 'add-cat') addCategory(state.edit.newCat);
   else if (act === 'add-sub') actions['add-sub'](el);
-  else if (act === 'create-cat') actions['create-cat'](el);
+  else if (actions[act]) actions[act](el);
 });
 
 /* Swipe-to-reveal on expense rows (mirrors the iOS swipe, RTL aware). */
