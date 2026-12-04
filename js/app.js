@@ -17,7 +17,7 @@ import { reportsView } from './views/reports.js';
 import { moreSheet, confirmSheet } from './views/sheets.js';
 import { statementSheet, statementSummary } from './views/statement.js';
 import { saveStatementPdf } from './pdf.js';
-import { exportJson, exportXlsx, readBackup, restoreBackup } from './backup.js';
+import { exportJson, exportXlsx, readBackup, mergeBackup } from './backup.js';
 
 const appEl = document.getElementById('app');
 const tabbarEl = document.getElementById('tabbar');
@@ -405,10 +405,11 @@ const actions = {
     const data = state.pendingImport;
     state.pendingImport = null;
     if (!data) return;
-    await restoreBackup(data);
+    const added = await mergeBackup(data);
     state.sheet = null;
-    state.stacks = { units: [], workers: [], reports: [] };
-    toast(t('importDone'));
+    const nothing = !Object.values(added).some(Boolean);
+    toast(nothing ? t('importNothing')
+      : `${t('importAdded')} ${added.expenses} ${t('payments')} · ${added.units} ${t('units')}`);
     render();
   },
 
@@ -703,7 +704,7 @@ document.addEventListener('change', async (ev) => {
     try {
       const data = await readBackup(el.files[0]);
       state.pendingImport = data;
-      // Importing replaces existing data, so confirm unless the store is empty.
+      // Merging only adds, but it can't be undone, so confirm unless the store is empty.
       if (!S.S.units.length && !S.S.expenses.length) { await actions['confirm-import'](); return; }
       state.sheet = {
         type: 'confirm',
@@ -711,6 +712,7 @@ document.addEventListener('change', async (ev) => {
         body: `${t('importSummary')} ${data.units.length} ${t('units')} · ${data.expenses.length} ${t('payments')}. ${t('importConfirmBody')}`,
         confirmLabel: t('importConfirmBtn'),
         act: 'confirm-import',
+        safe: true,
       };
       render();
     } catch (err) {

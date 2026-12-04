@@ -55,8 +55,10 @@ whole app shell (HTML/CSS/JS/fonts/icons) and all data is local.
 **Backup & export** (⋯ More sheet):
 
 - **Export backup** — everything on the device as one JSON file (`js/backup.js`).
-- **Import backup** — restores from that file. It validates the file, drops
-  dangling references, and asks before replacing existing data.
+- **Import backup** — merges that file into the device. Non-destructive: existing
+  records are never changed or removed; only missing ones are added (matched by
+  id). Same-named workers, and same-named categories/subcategories under the same
+  parent, are reused rather than duplicated.
 - **Export to Excel** — a real `.xlsx` workbook written on-device by `js/xlsx.js`
   (no libraries) with four sheets: Payments, Units, By category, Workers.
 

@@ -19,7 +19,7 @@ export function exportJson() {
 
 /**
  * Parse and validate a backup file. Returns clean data ready for
- * S.installSeed(), or throws if the file is not a Site Ledger backup.
+ * mergeBackup(), or throws if the file is not a Site Ledger backup.
  */
 export async function readBackup(file) {
   let raw;
@@ -54,10 +54,9 @@ export async function readBackup(file) {
   return { units, categories, subcategories, workers, expenses };
 }
 
-/** Replace everything on this device with a validated backup. */
-export async function restoreBackup(data) {
-  await S.resetAll();
-  await S.installSeed(data);
+/** Merge a validated backup into the data on this device (adds what's missing). */
+export function mergeBackup(data) {
+  return S.mergeData(data);
 }
 
 /* ------------------------------- Excel ------------------------------- */

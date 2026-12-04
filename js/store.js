@@ -340,3 +340,72 @@ export async function installSeed(data) {
   ]);
   if (data.units[0]) setLastUnit(data.units[0].id);
 }
+
+/**
+ * Merge imported data into what is already here. Non-destructive: existing
+ * records are never changed or removed — only missing ones are added.
+ *  - Records are matched by id.
+ *  - A worker with the same name, or a category/subcategory with the same name
+ *    under the same parent, is reused instead of duplicated; the imported
+ *    payments are re-pointed at the existing one.
+ * Returns how many of each were added.
+ */
+export async function mergeData(data) {
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const added = { units: [], categories: [], subcategories: [], workers: [], expenses: [] };
+
+  const unitIds = new Set(S.units.map((u) => u.id));
+  for (const u of data.units) {
+    if (!unitIds.has(u.id)) { added.units.push(u); unitIds.add(u.id); }
+  }
+  S.units.push(...added.units);
+
+  const workerMap = new Map();
+  for (const w of data.workers) {
+    const hit = S.workers.find((x) => x.id === w.id) || S.workers.find((x) => same(x.name, w.name));
+    if (hit) workerMap.set(w.id, hit.id);
+    else { S.workers.push(w); added.workers.push(w); workerMap.set(w.id, w.id); }
+  }
+
+  const catMap = new Map();
+  for (const c of data.categories) {
+    const hit = S.categories.find((x) => x.id === c.id)
+      || S.categories.find((x) => x.unitId === c.unitId && same(x.name, c.name));
+    if (hit) { catMap.set(c.id, hit.id); continue; }
+    const order = S.categories.filter((x) => x.unitId === c.unitId)
+      .reduce((m, x) => Math.max(m, x.sortOrder), -1) + 1;
+    const cat = { ...c, sortOrder: order };
+    S.categories.push(cat); added.categories.push(cat); catMap.set(c.id, c.id);
+  }
+
+  const subMap = new Map();
+  for (const sub of data.subcategories) {
+    const categoryId = catMap.get(sub.categoryId);
+    if (!categoryId) continue;
+    const hit = S.subcategories.find((x) => x.id === sub.id)
+      || S.subcategories.find((x) => x.categoryId === categoryId && same(x.name, sub.name));
+    if (hit) { subMap.set(sub.id, hit.id); continue; }
+    const order = S.subcategories.filter((x) => x.categoryId === categoryId)
+      .reduce((m, x) => Math.max(m, x.sortOrder), -1) + 1;
+    const rec = { ...sub, categoryId, sortOrder: order };
+    S.subcategories.push(rec); added.subcategories.push(rec); subMap.set(sub.id, sub.id);
+  }
+
+  const expenseIds = new Set(S.expenses.map((e) => e.id));
+  for (const e of data.expenses) {
+    if (expenseIds.has(e.id) || !unitIds.has(e.unitId)) continue;
+    const categoryId = e.categoryId ? catMap.get(e.categoryId) || null : null;
+    const rec = {
+      ...e,
+      categoryId,
+      subcategoryId: categoryId && e.subcategoryId ? subMap.get(e.subcategoryId) || null : null,
+      workerId: e.workerId ? workerMap.get(e.workerId) || null : null,
+    };
+    S.expenses.push(rec); added.expenses.push(rec); expenseIds.add(e.id);
+  }
+
+  await Promise.all(Object.keys(added).map((k) => db.putMany(k, added[k])));
+  if (!S.lastUnitId && S.units[0]) setLastUnit(S.units[0].id);
+
+  return Object.fromEntries(Object.entries(added).map(([k, v]) => [k, v.length]));
+}

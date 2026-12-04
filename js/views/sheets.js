@@ -80,7 +80,7 @@ export function moreSheet(ctx) {
 }
 
 /** Generic confirm dialog (delete unit / delete category with payments). */
-export function confirmSheet(ctx, { title, body, confirmLabel, act, payload = {} }) {
+export function confirmSheet(ctx, { title, body, confirmLabel, act, payload = {}, safe = false }) {
   const { t } = ctx;
   const data = Object.entries(payload).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ');
   return `<div class="scrim" data-act="close-sheet"></div>
@@ -90,7 +90,7 @@ export function confirmSheet(ctx, { title, body, confirmLabel, act, payload = {}
         <div class="sheet-title mb8">${esc(title)}</div>
         <p style="font-size:13.5px;color:var(--fg2);line-height:1.55;margin:0 0 20px">${esc(body)}</p>
         <div class="stack gap10">
-          <button class="btn-danger" style="height:50px" data-act="${esc(act)}" ${data}>${esc(confirmLabel)}</button>
+          <button class="${safe ? 'btn-primary block' : 'btn-danger'}" style="height:50px" data-act="${esc(act)}" ${data}>${esc(confirmLabel)}</button>
           <button class="btn-ghost" style="height:50px" data-act="close-sheet">${esc(t('cancel'))}</button>
         </div>
       </div>
