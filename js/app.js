@@ -17,6 +17,7 @@ import { reportsView } from './views/reports.js';
 import { moreSheet, confirmSheet } from './views/sheets.js';
 import { statementSheet, statementSummary } from './views/statement.js';
 import { saveStatementPdf } from './pdf.js';
+import { exportJson, exportXlsx, readBackup, restoreBackup } from './backup.js';
 
 const appEl = document.getElementById('app');
 const tabbarEl = document.getElementById('tabbar');
@@ -382,6 +383,35 @@ const actions = {
     render();
   },
 
+  /* backup & export */
+  'export-json': async () => {
+    const { t } = ctx();
+    if (!S.S.units.length) { toast(t('nothingToExport')); return; }
+    try {
+      const how = await exportJson();
+      if (how === 'downloaded') toast(t('backupSaved'));
+    } catch (err) { console.error(err); toast(t('exportFailed')); }
+  },
+  'export-xlsx': async () => {
+    const c = ctx();
+    if (!S.S.units.length) { toast(c.t('nothingToExport')); return; }
+    try {
+      const how = await exportXlsx(c);
+      if (how === 'downloaded') toast(c.t('xlsxSaved'));
+    } catch (err) { console.error(err); toast(c.t('exportFailed')); }
+  },
+  'confirm-import': async () => {
+    const { t } = ctx();
+    const data = state.pendingImport;
+    state.pendingImport = null;
+    if (!data) return;
+    await restoreBackup(data);
+    state.sheet = null;
+    state.stacks = { units: [], workers: [], reports: [] };
+    toast(t('importDone'));
+    render();
+  },
+
   /* install */
   install: async () => {
     const e = state.installEvent;
@@ -668,6 +698,28 @@ document.addEventListener('input', (ev) => {
 
 document.addEventListener('change', async (ev) => {
   const el = ev.target;
+  if (el.dataset && el.dataset.field === 'import-file' && el.files && el.files[0]) {
+    const { t } = ctx();
+    try {
+      const data = await readBackup(el.files[0]);
+      state.pendingImport = data;
+      // Importing replaces existing data, so confirm unless the store is empty.
+      if (!S.S.units.length && !S.S.expenses.length) { await actions['confirm-import'](); return; }
+      state.sheet = {
+        type: 'confirm',
+        title: t('importConfirmTitle'),
+        body: `${t('importSummary')} ${data.units.length} ${t('units')} · ${data.expenses.length} ${t('payments')}. ${t('importConfirmBody')}`,
+        confirmLabel: t('importConfirmBtn'),
+        act: 'confirm-import',
+      };
+      render();
+    } catch (err) {
+      console.warn('Import rejected', err);
+      el.value = '';
+      toast(t('importBad'));
+    }
+    return;
+  }
   if (el.dataset && el.dataset.field === 'qa-photo' && el.files && el.files[0]) {
     state.qa.photo = await readPhoto(el.files[0]);
     render();

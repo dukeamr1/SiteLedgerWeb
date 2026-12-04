@@ -1,6 +1,6 @@
 // Site Ledger service worker — app-shell caching so the app works fully offline.
 // Bump CACHE when shipping new assets; old caches are purged on activate.
-const CACHE = 'site-ledger-v5';
+const CACHE = 'site-ledger-v6';
 
 const SHELL = [
   './',
@@ -14,6 +14,9 @@ const SHELL = [
   './js/i18n.js',
   './js/seed.js',
   './js/pdf.js',
+  './js/files.js',
+  './js/xlsx.js',
+  './js/backup.js',
   './js/views/home.js',
   './js/views/unit.js',
   './js/views/categoryHistory.js',

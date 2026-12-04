@@ -8,6 +8,7 @@
 import * as S from './store.js';
 import { grouped, dateLabel, longDate, pct } from './format.js';
 import { statementPayments } from './views/statement.js';
+import { deliverFile } from './files.js';
 
 /* ------------------------------ palette ------------------------------ */
 
@@ -504,30 +505,6 @@ function fileName(unit) {
   return `Statement-${safe || 'unit'}.pdf`;
 }
 
-/** Share the PDF (iOS → "Save to Files") or fall back to a download. */
-async function deliver(blob, name) {
-  const file = new File([blob], name, { type: 'application/pdf' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: name });
-      return 'shared';
-    } catch (err) {
-      if (err && err.name === 'AbortError') return 'cancelled';
-      // Otherwise fall through to download.
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return 'downloaded';
-}
-
 /** Build the statement PDF and hand it to the user. */
 export async function saveStatementPdf(appCtx, unitId, range) {
   const canvas = await renderStatementCanvas(appCtx, unitId, range);
@@ -535,5 +512,5 @@ export async function saveStatementPdf(appCtx, unitId, range) {
   const pages = await sliceToPages(canvas);
   if (!pages.length) return 'failed';
   const blob = buildPdf(pages);
-  return deliver(blob, fileName(S.unitById(unitId)));
+  return deliverFile(blob, fileName(S.unitById(unitId)));
 }

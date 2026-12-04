@@ -52,6 +52,14 @@ whole app shell (HTML/CSS/JS/fonts/icons) and all data is local.
   `Decimal`, with no float drift. Floats appear only in percentages and bar widths.
 - Photos are downscaled to max 1280px JPEG before being stored.
 
+**Backup & export** (⋯ More sheet):
+
+- **Export backup** — everything on the device as one JSON file (`js/backup.js`).
+- **Import backup** — restores from that file. It validates the file, drops
+  dangling references, and asks before replacing existing data.
+- **Export to Excel** — a real `.xlsx` workbook written on-device by `js/xlsx.js`
+  (no libraries) with four sheets: Payments, Units, By category, Workers.
+
 Data lives only in that browser profile. Clearing site data wipes it; there is no
 cloud copy. "Reset to empty" and "Load sample data" are in the **⋯ More** sheet —
 both destroy existing data, so both ask for confirmation first (skipped when the

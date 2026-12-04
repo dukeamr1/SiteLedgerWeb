@@ -33,6 +33,35 @@ export function moreSheet(ctx) {
           </div>
         </div>
 
+        <div class="micro" style="padding:14px 10px 2px">${esc(t('backupTitle'))}</div>
+
+        <button class="menu-item" data-act="export-json">
+          <span class="menu-icon teal">${icon.download(19)}</span>
+          <span class="grow" style="text-align:start">
+            <span style="display:block" class="menu-label">${esc(t('exportJson'))}</span>
+            <span style="display:block" class="menu-sub">${esc(t('exportJsonSub'))}</span>
+          </span>
+        </button>
+
+        <label class="menu-item" style="cursor:pointer">
+          <span class="menu-icon">${icon.share(19)}</span>
+          <span class="grow" style="text-align:start">
+            <span style="display:block" class="menu-label">${esc(t('importJson'))}</span>
+            <span style="display:block" class="menu-sub">${esc(t('importJsonSub'))}</span>
+          </span>
+          <input type="file" accept="application/json,.json" data-field="import-file" hidden>
+        </label>
+
+        <button class="menu-item" data-act="export-xlsx">
+          <span class="menu-icon">${icon.list(19)}</span>
+          <span class="grow" style="text-align:start">
+            <span style="display:block" class="menu-label">${esc(t('exportXlsx'))}</span>
+            <span style="display:block" class="menu-sub">${esc(t('exportXlsxSub'))}</span>
+          </span>
+        </button>
+
+        <div class="hairline" style="margin:8px 10px"></div>
+
         <button class="menu-item" data-act="load-sample">
           <span class="menu-icon">${icon.download(19)}</span>
           <span class="menu-label">${esc(t('loadSample'))}</span>
