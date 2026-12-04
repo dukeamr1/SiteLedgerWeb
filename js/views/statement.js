@@ -32,7 +32,7 @@ export function statementSheet(ctx, unitId, range) {
 
       <div class="qa-actions no-print">
         <button class="qa-save" data-act="share-statement">${icon.share(16)} ${esc(t('shareNow'))}</button>
-        <button class="qa-add" data-act="print-statement" aria-label="${esc(t('printPdf'))}">${icon.print(19)}</button>
+        <button class="qa-add pdf-btn" data-act="pdf-statement" aria-label="${esc(t('savePdf'))}" title="${esc(t('savePdf'))}">PDF</button>
         <button class="qa-add" data-act="copy-statement" aria-label="${esc(t('copyText'))}">${icon.copy(19)}</button>
       </div>
     </div>`;

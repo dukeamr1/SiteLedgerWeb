@@ -405,6 +405,7 @@ h3.card-title { font-family: var(--serif); font-size: 18px; letter-spacing: -.01
   width: 52px; height: 52px; border-radius: 15px; background: var(--teal-soft); color: var(--money);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
+.pdf-btn { font-size: 11px; font-weight: 800; letter-spacing: .04em; }
 .pick-row {
   display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px;
   background: var(--field); width: 100%; text-align: start; min-height: 48px;
@@ -641,13 +642,16 @@ h3.card-title { font-family: var(--serif); font-size: 18px; letter-spacing: -.01
   #tabbar .tab.active:hover { background: var(--teal-soft); color: var(--money); }
 }
 
-/* Print — statement only */
+/* Print — if the browser's own Print is used while the statement is open,
+   print just the statement (nothing clipped, app chrome hidden). */
 @media print {
-  #tabbar, #overlay .scrim, .no-print { display: none !important; }
-  body, #root { background: #fff; display: block; padding: 0; }
-  .sheet {
-    position: static; max-height: none; box-shadow: none; border-radius: 0;
-    transform: none; width: auto; max-width: none; animation: none;
+  #root, #tabbar, #toast-host, #overlay .scrim, .no-print { display: none !important; }
+  html, body { height: auto; background: #fff; }
+  .sheet, .sheet-full {
+    position: static; display: block; overflow: visible;
+    max-height: none; max-width: none; width: auto; margin: 0; padding: 0;
+    transform: none; animation: none; box-shadow: none; border-radius: 0; background: #fff;
   }
   .sheet-body { overflow: visible; padding: 0; }
+  .stmt { box-shadow: none; border-radius: 0; }
 }

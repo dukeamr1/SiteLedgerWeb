@@ -77,8 +77,12 @@ Full parity with the iOS build:
   to Uncategorized), and expandable **subcategory** editing per category.
 - **Workers** — ranked list, detail with per-unit filter.
 - **Reports** — week/month totals, by-unit and by-category bars.
-- **Statement** — branded statement sheet; share via the Web Share API (WhatsApp
-  fallback), Print → Save as PDF, or copy the summary.
+- **Statement** — branded statement sheet; share the summary via the Web Share API
+  (WhatsApp fallback), copy it, or **save a real PDF file**. The PDF is generated
+  on-device by `js/pdf.js` (no libraries): a category summary table and a payments
+  table (date, category, subcategory, worker, note, method, amount) with totals,
+  paginated on A4 with breaks between rows. Phones get the share sheet ("Save to
+  Files"); desktops download it.
 - **English ⇄ عربي** with full RTL, light/dark/system themes, haptics where supported.
 
 ## Structure

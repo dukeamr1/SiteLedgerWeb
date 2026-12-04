@@ -16,6 +16,7 @@ import { workersView, workerDetailView } from './views/workers.js';
 import { reportsView } from './views/reports.js';
 import { moreSheet, confirmSheet } from './views/sheets.js';
 import { statementSheet, statementSummary } from './views/statement.js';
+import { saveStatementPdf } from './pdf.js';
 
 const appEl = document.getElementById('app');
 const tabbarEl = document.getElementById('tabbar');
@@ -582,7 +583,25 @@ const actions = {
     }
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
   },
-  'print-statement': () => window.print(),
+  // Generates a real PDF file (no reliance on window.print(), which is flaky in
+  // installed PWAs). Shares it on phones, downloads it on desktop.
+  'pdf-statement': async (el) => {
+    const c = ctx();
+    if (state.pdfBusy) return;
+    state.pdfBusy = true;
+    if (el) el.style.opacity = '.5';
+    try {
+      const how = await saveStatementPdf(c, state.sheet.unitId, state.stmtRange);
+      if (how === 'downloaded') toast(c.t('pdfSaved'));
+      else if (how === 'failed') toast(c.t('pdfFailed'));
+    } catch (err) {
+      console.error('PDF export failed', err);
+      toast(c.t('pdfFailed'));
+    } finally {
+      state.pdfBusy = false;
+      if (el) el.style.opacity = '';
+    }
+  },
   'copy-statement': async () => {
     const c = ctx();
     const text = statementSummary(c, state.sheet.unitId, state.stmtRange);
